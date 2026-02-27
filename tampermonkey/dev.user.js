@@ -8,12 +8,20 @@
   var QA_CONFIG = {
     // Preferred: set once in browser console:
     // localStorage.setItem('gitlab_focus_pat', 'glpat-...')
+    // localStorage.setItem('gitlab_focus_self_username', 'your-username')
+    // localStorage.setItem('gitlab_focus_qa_username', 'qa-username')
     token:
       (typeof window.GITLAB_FOCUS_PAT === 'string' && window.GITLAB_FOCUS_PAT) ||
       localStorage.getItem('gitlab_focus_pat') ||
       '',
-    selfUsername: 'my-user',
-    qaUsername: 'qa-user',
+    selfUsername:
+      (typeof window.GITLAB_FOCUS_SELF_USERNAME === 'string' && window.GITLAB_FOCUS_SELF_USERNAME) ||
+      localStorage.getItem('gitlab_focus_self_username') ||
+      '',
+    qaUsername:
+      (typeof window.GITLAB_FOCUS_QA_USERNAME === 'string' && window.GITLAB_FOCUS_QA_USERNAME) ||
+      localStorage.getItem('gitlab_focus_qa_username') ||
+      '',
     inProgressLabel: 'In Progress',
     readyLabel: 'Ready for Testing',
     inProgressLabelPattern: /^in\s*progress$/i
@@ -85,6 +93,16 @@
     if (!QA_CONFIG.token) {
       throw new Error(
         'No token: set localStorage.setItem("gitlab_focus_pat","glpat-...")'
+      );
+    }
+    if (!QA_CONFIG.selfUsername) {
+      throw new Error(
+        'No self username: set localStorage.setItem("gitlab_focus_self_username","your-username")'
+      );
+    }
+    if (!QA_CONFIG.qaUsername) {
+      throw new Error(
+        'No QA username: set localStorage.setItem("gitlab_focus_qa_username","qa-username")'
       );
     }
     var url = '/api/v4' + path;

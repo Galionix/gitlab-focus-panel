@@ -45,7 +45,7 @@ jq -e '(.workday_start // "10:00") | type == "string" and test("^[0-2][0-9]:[0-5
 jq -e '(.workday_end // "19:00") | type == "string" and test("^[0-2][0-9]:[0-5][0-9]$")' "$CONFIG_PATH" >/dev/null \
   || fail "workday_end must match HH:MM"
 
-jq -e '(.qa_handoff.assignee_username // "qa-user") | type == "string" and length > 0' "$CONFIG_PATH" >/dev/null \
+jq -e '(.qa_handoff.assignee_username // .team.qa_username // "qa-user") | type == "string" and length > 0' "$CONFIG_PATH" >/dev/null \
   || fail "qa_handoff.assignee_username must be a non-empty string"
 
 jq -e '(.qa_handoff.target_label // "Ready for Testing") | type == "string" and length > 0' "$CONFIG_PATH" >/dev/null \

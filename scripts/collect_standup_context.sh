@@ -27,7 +27,7 @@ command -v curl >/dev/null 2>&1 || fail "curl is required"
 
 gitlab_base_url="$(jq -r '.gitlab_base_url // "https://gitlab.com"' "$CONFIG_PATH")"
 private_token="$(jq -r '.private_token' "$CONFIG_PATH")"
-qa_username="$(jq -r '.qa_handoff.assignee_username // "qa-user"' "$CONFIG_PATH")"
+qa_username="$(jq -r '.qa_handoff.assignee_username // .team.qa_username // "qa-user"' "$CONFIG_PATH")"
 qa_target_label="$(jq -r '.qa_handoff.target_label // "Ready for Testing"' "$CONFIG_PATH")"
 in_progress_label="$(jq -r '.in_progress_label // "in progress"' "$CONFIG_PATH")"
 

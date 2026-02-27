@@ -30,7 +30,7 @@
 ## Planned (not implemented)
 
 - `Option+Click` handoff в QA:
-  - assignee -> `@qa-user`
+  - assignee -> `@qa_handoff.assignee_username` (из конфига)
   - label -> `Ready for Testing`
 - GitHub provider.
 
@@ -102,6 +102,14 @@ cp /absolute/path/to/gitlab-focus-panel/config/config.example.json \
 
 ```bash
 export OPENAI_API_KEY="YOUR_OPENAI_API_KEY"
+```
+
+7. Для действий Tampermonkey (QA/WIP) задайте параметры в браузере:
+
+```javascript
+localStorage.setItem("gitlab_focus_pat", "<token>");
+localStorage.setItem("gitlab_focus_self_username", "<your_username>");
+localStorage.setItem("gitlab_focus_qa_username", "<qa_username>");
 ```
 
 ## BTT Import (recommended)
@@ -255,6 +263,7 @@ http://127.0.0.1:58119/standup?tab=suggestions
 - `private_token` — используется для GitLab API.
 - `feed_token` — reserved на будущее (в текущих скриптах не используется).
 - `qa_handoff.*` — reserved под будущий `Option+Click` handoff.
+- `team.*` — справочные usernames/email для переиспользования в скриптах/других проектах.
 - `suggestions_label_weights.local.json` — отдельный локальный subconfig весов лейблов для suggestions scoring.
 
 ## Security Notes

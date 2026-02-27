@@ -16,17 +16,22 @@
   "workday_start": "10:00",
   "workday_end": "19:00",
   "qa_handoff": {
-    "assignee_username": "qa-user",
+    "assignee_username": "vkrechet",
     "target_label": "Ready for Testing"
+  },
+  "team": {
+    "self_username": "galionix-declare",
+    "qa_username": "vkrechet",
+    "self_email": "dmitrii.galaktionov@declar.ai"
   },
   "standup": {
     "commit_author_emails": [
-      "me@example.com"
+      "dmitrii.galaktionov@declar.ai"
     ],
     "user_aliases": {
-      "qa-user": "Коллега A",
-      "teammate-b": "Коллега B",
-      "my-user": "Я"
+      "vkrechet": "Влад",
+      "dliutiy": "Дима",
+      "galionix-declare": "Я"
     },
     "commit_repos": [
       {
