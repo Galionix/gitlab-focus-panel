@@ -55,6 +55,6 @@
     "panel_text_color": "#F5F7FA",
     "panel_accent_color": "#64D2FF",
     "font_family": "SF Pro Text, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
-    "safe_mode_port": 58119
+    "panel_runtime_port": 58119
   }
 }

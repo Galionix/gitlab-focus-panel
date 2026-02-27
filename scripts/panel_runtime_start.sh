@@ -19,7 +19,7 @@ is_expected_pid() {
   ps -p "$pid" -o command= 2>/dev/null | grep -q "$pattern"
 }
 
-port="$(jq -r '.ui.safe_mode_port // 58119' "$CONFIG_PATH" 2>/dev/null || echo 58119)"
+port="$(jq -r '.ui.panel_runtime_port // .ui.safe_mode_port // 58119' "$CONFIG_PATH" 2>/dev/null || echo 58119)"
 if ! [[ "$port" =~ ^[0-9]+$ ]]; then
   port=58119
 fi
@@ -27,11 +27,11 @@ fi
 # initial render
 "${SCRIPT_DIR}/update_panel_snapshot.sh" "$CONFIG_PATH" >/dev/null
 
-if [[ -f "$SERVER_PID_FILE" ]] && is_expected_pid "$(cat "$SERVER_PID_FILE")" "safe_mode_server.py"; then
+if [[ -f "$SERVER_PID_FILE" ]] && is_expected_pid "$(cat "$SERVER_PID_FILE")" "panel_runtime_server.py"; then
   echo "safe-mode server already running on PID $(cat "$SERVER_PID_FILE")"
 else
   rm -f "$SERVER_PID_FILE"
-  nohup python3 "${SCRIPT_DIR}/safe_mode_server.py" \
+  nohup python3 "${SCRIPT_DIR}/panel_runtime_server.py" \
     --port "$port" \
     --runtime-dir "$RUNTIME_DIR" \
     --update-script "${SCRIPT_DIR}/update_panel_snapshot.sh" \
@@ -43,11 +43,11 @@ else
   echo $! > "$SERVER_PID_FILE"
 fi
 
-if [[ -f "$UPDATER_PID_FILE" ]] && is_expected_pid "$(cat "$UPDATER_PID_FILE")" "safe_mode_updater.sh"; then
+if [[ -f "$UPDATER_PID_FILE" ]] && is_expected_pid "$(cat "$UPDATER_PID_FILE")" "panel_runtime_updater.sh"; then
   echo "safe-mode updater already running on PID $(cat "$UPDATER_PID_FILE")"
 else
   rm -f "$UPDATER_PID_FILE"
-  nohup "${SCRIPT_DIR}/safe_mode_updater.sh" "$CONFIG_PATH" >> "$LOG_DIR/updater.log" 2>&1 < /dev/null &
+  nohup "${SCRIPT_DIR}/panel_runtime_updater.sh" "$CONFIG_PATH" >> "$LOG_DIR/updater.log" 2>&1 < /dev/null &
   echo $! > "$UPDATER_PID_FILE"
 fi
 

@@ -50,9 +50,9 @@
 - `scripts/validate_config.sh` — валидация конфига
 - `scripts/fetch_gitlab_data.sh` — запрос к GitLab API и JSON payload для панели
 - `scripts/render_panel_payload.sh` — рендер HTML для BTT WebView
-- `scripts/safe_mode_start.sh` — запуск safe mode (локальный HTML + HTTP)
-- `scripts/safe_mode_stop.sh` — остановка safe mode
-- `scripts/safe_mode_server.py` — HTTP API/роуты для панели и viewer
+- `scripts/panel_runtime_start.sh` — запуск panel runtime (локальный HTML + HTTP)
+- `scripts/panel_runtime_stop.sh` — остановка panel runtime
+- `scripts/panel_runtime_server.py` — HTTP API/роуты для панели и viewer
 - `scripts/collect_standup_context.sh` — сбор daily контекста
 - `scripts/run_standup_pipeline.sh` — daily full pipeline
 - `scripts/save_standup_reply.sh` — сохранение daily reply
@@ -69,8 +69,8 @@
 1. Скопируйте пример конфига:
 
 ```bash
-cp /Users/dmitry/Documents/projects/personal/utils/gitlab-focus-panel/config/config.example.json \
-   /Users/dmitry/Documents/projects/personal/utils/gitlab-focus-panel/config/config.local.json
+cp /absolute/path/to/gitlab-focus-panel/config/config.example.json \
+   /absolute/path/to/gitlab-focus-panel/config/config.local.json
 ```
 
 2. Укажите в `config.local.json`:
@@ -80,30 +80,53 @@ cp /Users/dmitry/Documents/projects/personal/utils/gitlab-focus-panel/config/con
 3. Проверьте конфиг:
 
 ```bash
-/Users/dmitry/Documents/projects/personal/utils/gitlab-focus-panel/scripts/validate_config.sh
+/absolute/path/to/gitlab-focus-panel/scripts/validate_config.sh
 ```
 
 4. (Рекомендуется) сгенерируйте subconfig весов лейблов:
 
 ```bash
-/Users/dmitry/Documents/projects/personal/utils/gitlab-focus-panel/scripts/fetch_label_weights_subconfig.sh
+/absolute/path/to/gitlab-focus-panel/scripts/fetch_label_weights_subconfig.sh
 ```
 
 Будет создан файл:
 
 ```text
-/Users/dmitry/Documents/projects/personal/utils/gitlab-focus-panel/config/suggestions_label_weights.local.json
+/absolute/path/to/gitlab-focus-panel/config/suggestions_label_weights.local.json
 ```
 
 5. Если используете автозапуск через launchd:
-- проверьте и при необходимости поправьте `WorkingDirectory` в [scripts/enable_autostart.sh](/Users/dmitry/Documents/projects/personal/utils/gitlab-focus-panel/scripts/enable_autostart.sh) под ваш локальный путь к репозиторию.
+- проверьте и при необходимости поправьте `WorkingDirectory` в [scripts/enable_autostart.sh](/absolute/path/to/gitlab-focus-panel/scripts/enable_autostart.sh) под ваш локальный путь к репозиторию.
 
-## Safe Mode (recommended)
-
-1. Запустите safe mode:
+6. Для daily/suggestions экспортируйте API ключ OpenAI:
 
 ```bash
-/Users/dmitry/Documents/projects/personal/utils/gitlab-focus-panel/scripts/safe_mode_start.sh
+export OPENAI_API_KEY="YOUR_OPENAI_API_KEY"
+```
+
+## BTT Import (recommended)
+
+1. В BetterTouchTool откройте `Manage Presets`.
+2. Выберите `Import`.
+3. Импортируйте файл:
+
+```text
+/absolute/path/to/gitlab-focus-panel/btt_exported_menu.bttpreset
+```
+
+4. Проверьте, что появился floating menu `GitLab Focus Panel`.
+5. Откройте Web View config item и убедитесь, что URL:
+
+```text
+http://127.0.0.1:58119/panel.html
+```
+
+## Panel Runtime (recommended)
+
+1. Запустите panel runtime:
+
+```bash
+/absolute/path/to/gitlab-focus-panel/scripts/panel_runtime_start.sh
 ```
 
 2. В BTT WebView укажите URL:
@@ -112,11 +135,51 @@ cp /Users/dmitry/Documents/projects/personal/utils/gitlab-focus-panel/config/con
 http://127.0.0.1:58119/panel.html
 ```
 
-3. Остановить safe mode:
+3. Остановить panel runtime:
 
 ```bash
-/Users/dmitry/Documents/projects/personal/utils/gitlab-focus-panel/scripts/safe_mode_stop.sh
+/absolute/path/to/gitlab-focus-panel/scripts/panel_runtime_stop.sh
 ```
+
+## Autostart (launchd)
+
+1. Включить автозапуск panel runtime:
+
+```bash
+/absolute/path/to/gitlab-focus-panel/scripts/enable_autostart.sh
+```
+
+2. Проверить статус:
+
+```bash
+/absolute/path/to/gitlab-focus-panel/scripts/autostart_status.sh
+```
+
+3. Отключить автозапуск:
+
+```bash
+/absolute/path/to/gitlab-focus-panel/scripts/disable_autostart.sh
+```
+
+## Smoke Check
+
+После запуска panel runtime проверьте:
+
+1. Health endpoint:
+
+```bash
+curl -s http://127.0.0.1:58119/health
+```
+
+2. В браузере открывается:
+- `http://127.0.0.1:58119/panel.html`
+- `http://127.0.0.1:58119/standup`
+
+3. В панели:
+- click по issue открывает issue;
+- refresh обновляет счетчики;
+- Enter в `days` запускает daily;
+- Enter в `N` запускает suggestions.
 
 ## Panel Controls (WebView header)
 
@@ -171,7 +234,7 @@ http://127.0.0.1:58119/standup?tab=suggestions
 - summary/watchouts;
 - label weights source.
 
-## API Endpoints (safe_mode_server)
+## API Endpoints (server)
 
 - `GET /health`
 - `GET /panel.html`
@@ -199,3 +262,17 @@ http://127.0.0.1:58119/standup?tab=suggestions
 - `config/config.local.json` не коммитится.
 - `config/suggestions_label_weights.local.json` не коммитится.
 - Не храните production токен в shell history.
+
+## Troubleshooting
+
+1. `401` в панели:
+- проверьте `private_token` в `config.local.json`;
+- запустите `scripts/validate_config.sh`.
+
+2. Порт `58119` занят:
+- остановите текущий инстанс panel runtime: `scripts/panel_runtime_stop.sh`;
+- перезапустите panel runtime: `scripts/panel_runtime_start.sh`.
+
+3. WebView пустой в BTT:
+- проверьте URL `http://127.0.0.1:58119/panel.html`;
+- проверьте, что panel runtime процесс запущен (`/health` отвечает).

@@ -12,4 +12,4 @@ fi
 
 launchctl print "gui/$(id -u)/${LABEL}" 2>/dev/null | rg -n "state =|last exit code =|path =|program =" || echo "launchctl: not loaded"
 
-pgrep -fl 'safe_mode_updater.sh|http.server 58119' || echo "runtime: not running"
+pgrep -fl 'panel_runtime_server.py|panel_runtime_updater.sh' || echo "runtime: not running"
