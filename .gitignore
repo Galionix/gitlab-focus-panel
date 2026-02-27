@@ -1,0 +1,8 @@
+config/config.local.json
+config/suggestions_label_weights.local.json
+*.tmp.json
+runtime/
+standup-local/
+
+sources/
+scripts/__pycache__/

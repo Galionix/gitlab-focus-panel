@@ -1,0 +1,60 @@
+{
+  "gitlab_base_url": "https://gitlab.com",
+  "private_token": "<PUT_YOUR_GITLAB_TOKEN_HERE>",
+  "feed_token": "<OPTIONAL_RSS_OR_FEED_TOKEN_FOR_FUTURE_USE>",
+  "in_progress_label": "in progress",
+  "enable_work_hours_gate": true,
+  "refresh_seconds": 60,
+  "max_items": 8,
+  "workdays": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "workday_start": "10:00",
+  "workday_end": "19:00",
+  "qa_handoff": {
+    "assignee_username": "qa-user",
+    "target_label": "Ready for Testing"
+  },
+  "standup": {
+    "commit_author_emails": [
+      "me@example.com"
+    ],
+    "user_aliases": {
+      "qa-user": "Коллега A",
+      "teammate-b": "Коллега B",
+      "my-user": "Я"
+    },
+    "commit_repos": [
+      {
+        "name": "repo-ui",
+        "path": "/ABS/PATH/TO/repo-ui"
+      },
+      {
+        "name": "repo-api",
+        "path": "/ABS/PATH/TO/repo-api"
+      }
+    ],
+    "repo_aliases": {
+      "repo-api": "апи",
+      "repo-ui": "юай"
+    }
+  },
+  "suggestions": {
+    "model": "gpt-5.3-codex",
+    "default_top_n": 5,
+    "max_candidates_for_llm": 20,
+    "max_top_n": 50
+  },
+  "ui": {
+    "panel_bg_color": "rgba(18, 18, 18, 0.14)",
+    "panel_bg_hover_color": "rgba(18, 18, 18, 0.95)",
+    "panel_text_color": "#F5F7FA",
+    "panel_accent_color": "#64D2FF",
+    "font_family": "SF Pro Text, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
+    "safe_mode_port": 58119
+  }
+}

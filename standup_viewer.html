@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Standup Viewer</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a22;
+      --muted: #99a1b3;
+      --text: #eef2ff;
+      --accent: #55d2ff;
+      --line: #2b3243;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: radial-gradient(1200px 500px at 10% -10%, #1f2738 0%, var(--bg) 60%);
+      min-height: 100vh;
+      padding: 18px;
+    }
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
+    }
+    .card {
+      background: rgba(23, 26, 34, 0.88);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .tabs {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .tab-btn {
+      height: 34px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: #11151f;
+      color: var(--muted);
+      padding: 0 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .tab-btn:last-child { border-right: 0; }
+    .tab-btn.active {
+      color: var(--accent);
+      background: #0f1b24;
+    }
+    .top {
+      display: grid;
+      grid-template-columns: auto auto minmax(320px, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+    h1 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 320px;
+    }
+    select, button {
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #11151f;
+      color: var(--text);
+      padding: 0 10px;
+      font-size: 13px;
+    }
+    select {
+      width: 100%;
+      min-width: 320px;
+      max-width: 100%;
+    }
+    button.reload {
+      cursor: pointer;
+      border-color: #336174;
+      color: var(--accent);
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 4px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .grid {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: 1fr;
+    }
+    .line {
+      margin: 0;
+      line-height: 1.45;
+      font-size: 14px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .section-title {
+      margin: 0 0 6px;
+      color: var(--accent);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    ul { margin: 0; padding-left: 18px; }
+    li {
+      margin: 4px 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    pre {
+      margin: 0;
+      max-height: 280px;
+      overflow: auto;
+      background: #0d1117;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      color: #c7d2e6;
+      font-size: 12px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .issue-ref {
+      color: var(--accent);
+      text-decoration: underline dotted;
+      cursor: help;
+    }
+    a.issue-ref {
+      cursor: pointer;
+    }
+    .ref-tooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      font-size: 12px;
+      line-height: 1.2;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 6px;
+      padding: 4px 6px;
+      max-width: min(420px, calc(100vw - 16px));
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div class="top">
+        <div class="tabs" role="tablist" aria-label="Viewer mode">
+          <button id="tabDaily" class="tab-btn" type="button" role="tab" aria-selected="false">Daily</button>
+          <button id="tabSuggestions" class="tab-btn" type="button" role="tab" aria-selected="false">Suggestions</button>
+        </div>
+        <h1 id="pageTitle">Report Viewer</h1>
+        <select id="fileSelect"></select>
+        <button id="reloadBtn" class="reload" type="button">Reload</button>
+      </div>
+      <div class="meta" id="meta">loading...</div>
+    </div>
+
+    <div class="card grid" id="content" style="display:none"></div>
+  </div>
+  <div id="ref-tooltip" class="ref-tooltip" hidden></div>
+
+  <script>
+    const fileSelect = document.getElementById('fileSelect');
+    const reloadBtn = document.getElementById('reloadBtn');
+    const tabDaily = document.getElementById('tabDaily');
+    const tabSuggestions = document.getElementById('tabSuggestions');
+    const pageTitle = document.getElementById('pageTitle');
+    const meta = document.getElementById('meta');
+    const content = document.getElementById('content');
+    const refTooltip = document.getElementById('ref-tooltip');
+
+    const params = new URLSearchParams(window.location.search);
+    let currentTab = params.get('tab') === 'suggestions' ? 'suggestions' : 'daily';
+
+    function escapeHtml(s) {
+      return String(s)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function endpointsByTab(tab) {
+      if (tab === 'suggestions') {
+        return {
+          list: '/api/suggestions/replies',
+          one: '/api/suggestions/reply?file=',
+          title: 'Task Suggestions Viewer'
+        };
+      }
+      return {
+        list: '/api/standup/replies',
+        one: '/api/standup/reply?file=',
+        title: 'Standup Report Viewer'
+      };
+    }
+
+    function buildIssueCatalog(json) {
+      const out = {};
+      const put = (ref, repo, title, webUrl) => {
+        if (!ref || !/^#\d+$/.test(ref)) return;
+        out[ref] = {
+          repo: (repo || out[ref]?.repo || 'unknown').toString(),
+          title: (title || out[ref]?.title || '').toString(),
+          web_url: (webUrl || out[ref]?.web_url || '').toString(),
+        };
+      };
+
+      if (currentTab === 'suggestions') {
+        const recs = Array.isArray(json?.recommendations) ? json.recommendations : [];
+        recs.forEach((r) => put(r?.issue?.ref, r?.issue?.repo, r?.issue?.title, r?.issue?.web_url));
+        return out;
+      }
+
+      const dbg = json?.debug || {};
+      const catalog = Array.isArray(dbg.issue_catalog) ? dbg.issue_catalog : [];
+      catalog.forEach((item) => put(item?.ref, item?.repo, item?.title, item?.web_url));
+      return out;
+    }
+
+    function annotateRefs(text, catalog) {
+      const raw = String(text || '');
+      const escaped = escapeHtml(raw);
+      return escaped.replace(/#\d+/g, (m) => {
+        const info = catalog[m];
+        if (!info) return m;
+        const repo = info.repo || 'unknown';
+        const title = info.title || '';
+        const tip = title ? `${repo}: ${title}` : `${repo}`;
+        const href = (info.web_url || '').trim();
+        const validUrl = href && /^https?:\/\//.test(href) && !/^https?:\/\/gitlab\.com\/?$/.test(href);
+        if (validUrl) {
+          return `<a class="issue-ref" data-tip="${escapeHtml(tip)}" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${m}</a>`;
+        }
+        return `<span class="issue-ref" data-tip="${escapeHtml(tip)}">${m}</span>`;
+      });
+    }
+
+    function setListHtml(arr, catalog) {
+      const data = Array.isArray(arr) && arr.length ? arr : ['-'];
+      return `<ul>${data.map((text) => `<li>${annotateRefs(String(text), catalog)}</li>`).join('')}</ul>`;
+    }
+
+    function renderCard(title, innerHtml) {
+      return `<div><p class="section-title">${escapeHtml(title)}</p>${innerHtml}</div>`;
+    }
+
+    function renderDaily(fileName, json) {
+      const r = json?.daily_readout || {};
+      const effort = json?.effort_assessment || {};
+      const catalog = buildIssueCatalog(json);
+      const html = [
+        renderCard('Headline', `<p class="line">${annotateRefs(r.headline || '-', catalog)}</p>`),
+        renderCard('Summary', `<p class="line">${annotateRefs(r.summary || '-', catalog)}</p>`),
+        renderCard('Handoff / Incoming', setListHtml(r.handoff_and_incoming || [], catalog)),
+        renderCard('Risks / Blockers', setListHtml(r.risks_or_blockers || [], catalog)),
+        renderCard('Effort', `<p class="line">${annotateRefs(`${effort.level || '-'}: ${effort.narrative || '-'}`, catalog)}</p>`),
+        renderCard('Debug JSON', `<pre>${escapeHtml(JSON.stringify(json, null, 2))}</pre>`),
+      ].join('');
+
+      content.innerHTML = html;
+      meta.textContent = `mode: daily | file: ${fileName}`;
+      content.style.display = 'grid';
+    }
+
+    function renderSuggestions(fileName, json) {
+      const summary = json?.summary || {};
+      const recs = Array.isArray(json?.recommendations) ? json.recommendations : [];
+      const watchouts = Array.isArray(json?.watchouts) ? json.watchouts : [];
+      const catalog = buildIssueCatalog(json);
+
+      let recHtml = '';
+      if (!recs.length) {
+        recHtml = '<p class="line">Нет рекомендаций.</p>';
+      } else {
+        recHtml = recs.map((r) => {
+          const issueLine = `${r?.issue?.repo || 'unknown'}${r?.issue?.ref || ''}: ${r?.issue?.title || '-'}`;
+          const scoreLine = `score=${r?.score_total ?? '-'} | confidence=${r?.confidence ?? '-'} | effort=${r?.effort_band || '-'}`;
+          const who = Array.isArray(r?.who_to_ping) ? r.who_to_ping.map((x) => `${x?.name || x?.username || '-'} (@${x?.username || '-'})${x?.reason ? ` — ${x.reason}` : ''}`) : [];
+          return `
+            <div style="border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:8px;">
+              <p class="section-title">Rank ${r?.rank ?? '-'}</p>
+              <p class="line">${annotateRefs(issueLine, catalog)}</p>
+              <p class="line" style="color:var(--muted)">${escapeHtml(scoreLine)}</p>
+              ${renderCard('Why now', setListHtml(r?.why_now || [], catalog))}
+              ${renderCard('First steps', setListHtml(r?.first_steps || [], catalog))}
+              ${renderCard('Who to ping', setListHtml(who, catalog))}
+            </div>
+          `;
+        }).join('');
+      }
+
+      const html = [
+        renderCard('Summary: What to pick first', `<p class="line">${annotateRefs(summary?.what_to_pick_first || '-', catalog)}</p>`),
+        renderCard('Summary: Why this order', `<p class="line">${annotateRefs(summary?.why_this_order || '-', catalog)}</p>`),
+        renderCard('Recommendations', recHtml),
+        renderCard('Watchouts', setListHtml(watchouts, catalog)),
+        renderCard('Debug JSON', `<pre>${escapeHtml(JSON.stringify(json, null, 2))}</pre>`),
+      ].join('');
+
+      content.innerHTML = html;
+      meta.textContent = `mode: suggestions | file: ${fileName}`;
+      content.style.display = 'grid';
+    }
+
+    function humanTime(ts) {
+      const d = new Date(ts * 1000);
+      return d.toLocaleString();
+    }
+    function shortFileName(name, maxLen = 64) {
+      const v = String(name || '');
+      if (v.length <= maxLen) return v;
+      return v.slice(0, maxLen - 1) + '…';
+    }
+
+    async function loadFiles() {
+      const ep = endpointsByTab(currentTab);
+      const res = await fetch(ep.list, { cache: 'no-store' });
+      const payload = await res.json();
+      if (!payload.ok) throw new Error('cannot load replies list');
+      return payload.files || [];
+    }
+
+    async function loadReply(fileName) {
+      const ep = endpointsByTab(currentTab);
+      const url = ep.one + encodeURIComponent(fileName);
+      const res = await fetch(url, { cache: 'no-store' });
+      const payload = await res.json();
+      if (!payload.ok) throw new Error(payload.error || 'cannot load reply');
+      return payload.data;
+    }
+
+    function syncTabUi() {
+      const ep = endpointsByTab(currentTab);
+      pageTitle.textContent = ep.title;
+      tabDaily.classList.toggle('active', currentTab === 'daily');
+      tabSuggestions.classList.toggle('active', currentTab === 'suggestions');
+      tabDaily.setAttribute('aria-selected', String(currentTab === 'daily'));
+      tabSuggestions.setAttribute('aria-selected', String(currentTab === 'suggestions'));
+    }
+
+    function setTab(tab) {
+      currentTab = tab === 'suggestions' ? 'suggestions' : 'daily';
+      const p = new URLSearchParams(window.location.search);
+      p.set('tab', currentTab);
+      history.replaceState(null, '', `${window.location.pathname}?${p.toString()}`);
+      init();
+    }
+
+    async function init() {
+      try {
+        syncTabUi();
+        meta.textContent = 'loading files...';
+        content.style.display = 'none';
+        fileSelect.innerHTML = '';
+
+        const files = await loadFiles();
+        if (!files.length) {
+          meta.textContent = currentTab === 'suggestions'
+            ? 'Нет файлов reply_*.json в sources/suggestions/replies'
+            : 'Нет файлов reply_*.json в standup-local/replies';
+          return;
+        }
+
+        files.forEach((f) => {
+          const opt = document.createElement('option');
+          opt.value = f.name;
+          opt.textContent = `${shortFileName(f.name)} (${humanTime(f.mtime)})`;
+          opt.title = f.name;
+          fileSelect.appendChild(opt);
+        });
+
+        const loadSelected = async () => {
+          const fileName = fileSelect.value;
+          meta.textContent = `loading ${fileName}...`;
+          const data = await loadReply(fileName);
+          if (currentTab === 'suggestions') renderSuggestions(fileName, data);
+          else renderDaily(fileName, data);
+        };
+
+        fileSelect.onchange = loadSelected;
+        reloadBtn.onclick = async () => { await init(); };
+
+        await loadSelected();
+      } catch (e) {
+        meta.textContent = 'Ошибка: ' + (e?.message || e);
+      }
+    }
+
+    function hideTooltip() {
+      if (!refTooltip) return;
+      refTooltip.hidden = true;
+      refTooltip.textContent = '';
+    }
+    function placeTooltip(event) {
+      if (!refTooltip || refTooltip.hidden) return;
+      refTooltip.style.left = (event.clientX + 10) + 'px';
+      refTooltip.style.top = (event.clientY + 10) + 'px';
+    }
+
+    document.addEventListener('mouseover', (e) => {
+      const ref = e.target.closest('.issue-ref');
+      if (!ref || !refTooltip) return;
+      const tip = (ref.getAttribute('data-tip') || '').trim();
+      if (!tip) return;
+      refTooltip.textContent = tip;
+      refTooltip.hidden = false;
+      placeTooltip(e);
+    });
+    document.addEventListener('mousemove', (e) => {
+      placeTooltip(e);
+    });
+    document.addEventListener('mouseout', (e) => {
+      const ref = e.target.closest('.issue-ref');
+      if (!ref) return;
+      hideTooltip();
+    });
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest('a.issue-ref[href]');
+      if (!link) return;
+      e.preventDefault();
+      const href = (link.getAttribute('href') || '').trim();
+      if (!href) return;
+      window.open(href, '_blank', 'noopener,noreferrer');
+    });
+
+    tabDaily.addEventListener('click', () => setTab('daily'));
+    tabSuggestions.addEventListener('click', () => setTab('suggestions'));
+
+    init();
+  </script>
+</body>
+</html>
